@@ -125,11 +125,6 @@ export function enFromConfig(cfg) {
     'footer.facebook': 'Spondora Invites on Facebook',
     'footer.made': cfg.credit,
   }
-  cfg.story?.chapters?.forEach((chapter, i) => {
-    en[`story.m${i + 1}.date`] = chapter.label
-    en[`story.m${i + 1}.title`] = chapter.title
-    en[`story.m${i + 1}.text`] = chapter.text
-  })
   cfg.gallery?.photos?.forEach((photo, i) => {
     en[`gallery.alt${i + 1}`] = photo.alt
   })
@@ -188,11 +183,6 @@ export function bnFromConfig(bn) {
     // Footer
     'footer.made': bn.credit ?? '',
   }
-  bn.story?.chapters?.forEach((chapter, i) => {
-    dict[`story.m${i + 1}.date`] = chapter.label
-    dict[`story.m${i + 1}.title`] = chapter.title
-    dict[`story.m${i + 1}.text`] = chapter.text
-  })
   bn.gallery?.photos?.forEach((photo, i) => {
     dict[`gallery.alt${i + 1}`] = photo.alt
   })
@@ -215,6 +205,35 @@ export function mapsUrls(mapQuery) {
     search: `https://www.google.com/maps/search/?api=1&query=${q}`,
     embed: `https://www.google.com/maps?q=${q}&output=embed`,
   }
+}
+
+/* Our story is a list, not three fixed slots: rebuild it from this locale's
+   chapters so the couple's own count shows. An empty label renders no date. */
+function renderStory(locale) {
+  const list = document.querySelector('.story')
+  if (!list) return
+  const tree =
+    locale === INVITE_CONFIG.localization.default
+      ? INVITE_CONFIG
+      : (INVITE_TRANSLATIONS[locale] ?? INVITE_CONFIG)
+  const chapters = (tree.story ?? INVITE_CONFIG.story)?.chapters ?? []
+  list.replaceChildren(
+    ...chapters.map(({ label, title, text }) => {
+      const moment = document.createElement('li')
+      moment.className = 'moment'
+      if (label) moment.append(node('span', 'moment-date', label))
+      moment.append(node('h3', '', title))
+      moment.append(node('p', '', text))
+      return moment
+    }),
+  )
+}
+
+function node(tag, className, text) {
+  const el = document.createElement(tag)
+  if (className) el.className = className
+  el.textContent = text
+  return el
 }
 
 export function applyLocale(locale) {
@@ -248,6 +267,7 @@ export function applyLocale(locale) {
     const title = translate(el.dataset.i18nTitle, locale)
     if (title) el.setAttribute('title', title)
   }
+  renderStory(locale)
   const maps = mapsUrls(INVITE_CONFIG.venue.mapQuery)
   for (const el of document.querySelectorAll('[data-map-embed]')) {
     el.src = maps.embed
